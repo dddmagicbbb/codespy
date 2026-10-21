@@ -1,0 +1,17 @@
+# CODESPY Analysis Engine 의존성
+# Phase 1
+chardet==5.2.0
+
+# Phase 2 (Java AST 파싱 + SQL 파싱)
+javalang==0.13.0
+sqlparse==0.4.4
+
+# Phase 3 (JSP 파싱)
+beautifulsoup4==4.12.3
+lxml==5.1.0
+
+# Phase 4/5 (Ollama 연동, 유틸)
+requests==2.31.0
+
+# Phase 5 (EXE 패키징 — 개발 환경에서만 필요)
+pyinstaller>=6.0.0

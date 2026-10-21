@@ -1,0 +1,47 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN"
+    "http://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="com.sample.mapper.UserMapper">
+
+    <select id="getUserList" resultType="map">
+        SELECT USER_ID, USER_NM, DEPT_CD, USE_YN
+          FROM TB_USER
+         WHERE USE_YN = 'Y'
+         ORDER BY USER_NM
+    </select>
+
+    <select id="getUserById" parameterType="string" resultType="map">
+        SELECT USER_ID, USER_NM, EMAIL, DEPT_CD
+          FROM TB_USER
+         WHERE USER_ID = #{userId}
+    </select>
+
+    <select id="searchUsers" parameterType="map" resultType="map">
+        SELECT USER_ID, USER_NM, DEPT_CD, USE_YN
+          FROM TB_USER
+         WHERE 1 = 1
+        <if test="keyword != null and keyword != ''">
+           AND (USER_NM LIKE '%' || #{keyword} || '%'
+             OR USER_ID LIKE '%' || #{keyword} || '%')
+        </if>
+         ORDER BY USER_NM
+    </select>
+
+    <insert id="insertUser" parameterType="map">
+        INSERT INTO TB_USER (USER_ID, USER_NM, DEPT_CD, USE_YN, REG_DT)
+        VALUES (#{userId}, #{userNm}, #{deptCd}, 'Y', SYSDATE)
+    </insert>
+
+    <update id="updateUserName" parameterType="map">
+        UPDATE TB_USER
+           SET USER_NM = #{userNm},
+               UPD_DT  = SYSDATE
+         WHERE USER_ID = #{userId}
+    </update>
+
+    <delete id="deleteUser" parameterType="string">
+        DELETE FROM TB_USER
+         WHERE USER_ID = #{userId}
+    </delete>
+
+</mapper>

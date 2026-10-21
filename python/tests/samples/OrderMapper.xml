@@ -1,0 +1,14 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN"
+    "http://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="com.sample.mapper.OrderMapper">
+
+    <select id="getOrderList" resultType="map">
+        SELECT O.ORDER_ID, O.USER_ID, O.PRODUCT_CD, O.ORDER_QTY, O.ORDER_DT
+          FROM TB_ORDER O
+          JOIN TB_USER  U ON O.USER_ID = U.USER_ID
+         WHERE O.USE_YN = 'Y'
+         ORDER BY O.ORDER_DT DESC
+    </select>
+
+</mapper>
