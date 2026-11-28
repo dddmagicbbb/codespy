@@ -4,12 +4,13 @@ import type {
 } from '../App'
 import SqlPopup from './SqlPopup'
 import HelpPopup, { HelpButton } from './HelpPopup'
+import MipWorkflowView from './MipWorkflowView'
 
 interface Props {
   result: AnalysisResult
 }
 
-type Mode = 'screens' | 'matrix' | 'links'
+type Mode = 'screens' | 'workflow' | 'matrix' | 'links'
 type DetailTab = 'trace' | 'events' | 'links' | 'datasets' | 'functions'
 
 // ── 리사이즈 훅 ───────────────────────────────────────────────────────────────
@@ -644,6 +645,7 @@ export default function MiPlatformView({ result }: Props) {
       <div className="flex items-center gap-1 px-4 py-2 border-b border-slate-700/50 shrink-0">
         {([
           ['screens', '화면별 추적'],
+          ['workflow', '메뉴 기준 workflow'],
           ['matrix',  '화면 × 테이블 CRUD'],
           ['links',   '메뉴 · 화면 연계'],
         ] as [Mode, string][]).map(([k, label]) => (
@@ -669,6 +671,7 @@ export default function MiPlatformView({ result }: Props) {
       {helpOpen && <HelpPopup topic="miplatform" onClose={() => setHelpOpen(false)} />}
 
       <div className="flex-1 min-h-0">
+        {mode === 'workflow' && <MipWorkflowView result={result} onSelect={selectScreen} />}
         {mode === 'matrix' && <MatrixView result={result} onSelect={selectScreen} />}
         {mode === 'links'  && <LinksView result={result} onSelect={selectScreen} />}
         {mode === 'screens' && (

@@ -1,5 +1,6 @@
 import * as XLSX from 'xlsx'
 import type { AnalysisResult } from '../App'
+import { triggerText, type Workflow } from './mipWorkflow'
 
 function autoWidth(ws: XLSX.WorkSheet, rows: string[][]): void {
   const colWidths: number[] = []
@@ -327,4 +328,48 @@ export function exportToExcel(result: AnalysisResult): void {
 
   // ── 다운로드 ──────────────────────────────────────────────────────────────
   XLSX.writeFile(wb, `${getExcelFilename(result.source_dir)}.xlsx`)
+}
+
+// ── MiPlatform 메뉴 기준 workflow 내보내기 ────────────────────────────────────
+export function exportWorkflowToExcel(wf: Workflow, sourceDir?: string): void {
+  const wb = XLSX.utils.book_new()
+  const roleLabel: Record<string, string> = { start: '지정 메뉴', linked: '연계 화면', outside: '지정 외 메뉴' }
+
+  const stepRows: string[][] = [['시작 메뉴', '메뉴명', '단계', '화면 ID', '화면명', '구분', '이전 화면', '이벤트 → 함수', '방식', '전달 변수', 'svcId', '조회/저장', '서버 진입점', '테이블(CRUD)']]
+  for (const chain of wf.chains) {
+    for (const st of chain.steps) {
+      const base = [
+        chain.pick.menu_id, chain.pick.menu_name, String(st.depth + 1),
+        st.screen.screen_id, st.screen.title, roleLabel[st.role],
+        st.via?.from ?? '', st.via ? triggerText(st.via.link) : '', st.via?.link.method ?? '',
+        st.via?.link.args.join(', ') ?? '',
+      ]
+      if (st.screen.transactions.length === 0) {
+        stepRows.push([...base, '', '', '', ''])
+        continue
+      }
+      for (const t of st.screen.transactions) {
+        stepRows.push([...base, t.svc_id, t.is_save ? '저장' : '조회', t.server.entry ?? t.url,
+          Object.entries(t.crud).map(([tb, o]) => `${tb}(${o})`).join(', ')])
+      }
+    }
+  }
+  addSheet(wb, 'workflow 단계', stepRows)
+
+  const navRows: string[][] = [['From', '이벤트 → 함수', '방식', '메뉴 ID', 'To', '전달 변수']]
+  for (const e of wf.navEdges) {
+    navRows.push([e.from, triggerText(e.link), e.link.method, e.link.menu_id, e.to, e.link.args.join(', ')])
+  }
+  addSheet(wb, '화면 이동', navRows)
+
+  const ids = wf.nodes.map(n => n.screen.screen_id)
+  const crudRows: string[][] = [['테이블', ...ids]]
+  for (const t of wf.tables) crudRows.push([t.table, ...ids.map(id => t.ops[id] ?? '')])
+  addSheet(wb, '화면×테이블 CRUD', crudRows)
+
+  const dataRows: string[][] = [['쓰는 화면', '테이블', '작업', '영향 받는 화면(조회)']]
+  for (const d of wf.dataEdges) dataRows.push([d.from, d.table, d.write, d.to])
+  addSheet(wb, '데이터 연계', dataRows)
+
+  XLSX.writeFile(wb, `${getExcelFilename(sourceDir)}_workflow.xlsx`)
 }
