@@ -1,0 +1,10 @@
+<?xml version="1.0" encoding="euc-kr"?>
+<!-- Prefix 정의 : 화면/스크립트/서비스 URL 해석 기준 (실제 버전별로 형식이 다를 수 있음) -->
+<TypeDefinition>
+	<Prefix>
+		<Item Id="LIB" Type="JS"      Url="./LIB/"/>
+		<Item Id="CUS" Type="Form"    Url="./CUS/"/>
+		<Item Id="ORD" Type="Form"    Url="./ORD/"/>
+		<Item Id="SVC" Type="Service" Url="http://localhost:8080/sample/"/>
+	</Prefix>
+</TypeDefinition>

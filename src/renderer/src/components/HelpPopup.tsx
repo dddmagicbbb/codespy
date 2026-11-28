@@ -14,6 +14,7 @@ export type HelpTopic =
   | 'flow'
   | 'unmatched'
   | 'websquare'
+  | 'miplatform'
 
 interface HelpSection {
   icon:  string
@@ -279,6 +280,37 @@ const HELP: Record<HelpTopic, HelpContent> = {
         items: [
           '서버 연동 탭에서 매핑된 엔드포인트 클릭 → SQL 분석 팝업으로 이동합니다.',
           '매핑 미완료(주황) 항목은 Controller가 분석되지 않은 URL입니다.',
+        ],
+      },
+    ],
+  },
+  miplatform: {
+    title:   'MiPlatform 화면 탭',
+    summary: 'MiPlatform 화면(XML)을 시작점으로 메뉴 → 화면 → 이벤트 → 서비스 → SQL → 테이블까지 추적합니다.',
+    sections: [
+      {
+        icon: '🧩', title: '해석 규칙',
+        items: [
+          'TypeDefinition.xml 의 Prefix 로 "CUS::CUS0010.xml", "SVC::cus/x.do" 를 실제 파일·URL 로 바꿉니다.',
+          '#include "LIB::comLib.js" 의 공통 함수를 읽어 gfn_Transaction 같은 래퍼가 Transaction 을 어떻게 부르는지 자동으로 알아냅니다.',
+          '메뉴 ID 는 공통 라이브러리의 if (menuId == "M0101") return "..." 형식과 *.sql 의 TB_MENU INSERT 문에서 찾습니다.',
+          '"ds_list=ds_list:U" 처럼 :U 가 붙은 송신 Dataset 이 있으면 저장 트랜잭션으로 봅니다.',
+        ],
+      },
+      {
+        icon: '🔎', title: '화면별 추적',
+        items: [
+          '서비스 추적: 이벤트 → 함수 경로, Dataset 매핑, Controller(또는 JSP) → Service → DAO → SQL ID 트리',
+          '필드 타입과 implements / @Service 이름으로 구현체를 찾아, 모듈을 건너는 호출(OrderServiceImpl → CustDao)도 따라갑니다.',
+          '*.jsp 직접 호출은 JSP 스크립틀릿 안의 SQL 문자열을 찾습니다.',
+          'SQL 을 누르면 전문을 볼 수 있습니다. 주황색 Dataset 이름은 서버 코드에서 보이지 않는 이름입니다.',
+        ],
+      },
+      {
+        icon: '📋', title: 'CRUD 매트릭스 · 화면 연계',
+        items: [
+          'DML 대상 테이블은 C/U/D, 서브쿼리·JOIN 테이블은 R 로 셉니다.',
+          'Open(MDI) / Dialog(팝업) 연계와 전달 변수를 보여 줍니다. 정적으로 풀지 못한 URL 은 "해석 실패"에 모입니다.',
         ],
       },
     ],

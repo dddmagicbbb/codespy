@@ -61,6 +61,47 @@ def analyze_sql(sql_text: str) -> tuple[str | None, list[str], list[str], list[s
     return dml_type, tables, columns, where_cols
 
 
+_CRUD_ORDER = 'CRUD'
+
+_TARGET_RES: dict[str, re.Pattern] = {
+    'INSERT': re.compile(r'\bINSERT\s+(?:/\*.*?\*/\s*)?INTO\s+([A-Za-z_#$][\w#$.]*)', re.IGNORECASE),
+    'UPDATE': re.compile(r'\bUPDATE\s+(?:/\*.*?\*/\s*)?([A-Za-z_#$][\w#$.]*)', re.IGNORECASE),
+    'DELETE': re.compile(r'\bDELETE\s+(?:/\*.*?\*/\s*)?(?:FROM\s+)?([A-Za-z_#$][\w#$.]*)', re.IGNORECASE),
+    'MERGE':  re.compile(r'\bMERGE\s+(?:/\*.*?\*/\s*)?INTO\s+([A-Za-z_#$][\w#$.]*)', re.IGNORECASE),
+}
+_TARGET_OPS = {'INSERT': 'C', 'UPDATE': 'U', 'DELETE': 'D', 'MERGE': 'CU'}
+
+
+def merge_crud(a: str, b: str) -> str:
+    """두 CRUD 문자열을 합쳐 C·R·U·D 순서로 정렬해 반환합니다 ('RU' + 'C' → 'CRU')."""
+    ops = set(a) | set(b)
+    return ''.join(op for op in _CRUD_ORDER if op in ops)
+
+
+def table_crud(sql_text: str, dml_type: str | None, tables: list[str]) -> dict[str, str]:
+    """테이블별 CRUD 구분을 반환합니다.
+
+    DML 대상 테이블(INSERT INTO / UPDATE / DELETE FROM / MERGE INTO 뒤)은 C·U·D,
+    나머지(서브쿼리·JOIN·SELECT 대상)는 R 로 봅니다.
+    예: UPDATE TB_CUST SET X = (SELECT .. FROM TB_ORDER) → {TB_CUST: 'U', TB_ORDER: 'R'}
+    """
+    dml = (dml_type or '').upper()
+    target = ''
+    pattern = _TARGET_RES.get(dml)
+    if pattern:
+        m = pattern.search(_clean_sql(sql_text))
+        if m:
+            target = m.group(1).upper().split('.')[-1]
+
+    result: dict[str, str] = {}
+    for t in tables:
+        if t == target:
+            result[t] = merge_crud(result.get(t, ''), _TARGET_OPS[dml])
+        else:
+            result[t] = merge_crud(result.get(t, ''), 'R')
+    return result
+
+
 def _clean_sql(text: str) -> str:
     """SQL 정리: [CONDITIONAL] 마커 제거, 공백 정규화."""
     t = re.sub(r'\[CONDITIONAL\]|\[DYNAMIC\]|\[RUNTIME_DYNAMIC\]', '', text)

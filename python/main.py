@@ -302,6 +302,7 @@ def run_phase3(args: argparse.Namespace) -> None:
         )
         from engine.controller_parser import parse_controller_file, parse_service_impl_files
         from engine.chain_builder import build_chain
+        from engine.miplatform_parser import analyze_miplatform, is_miplatform_file
         from engine import cache
     except ImportError as e:
         log(f"[ERROR] 의존성 누락: {e}")
@@ -310,7 +311,7 @@ def run_phase3(args: argparse.Namespace) -> None:
 
     log("=" * 60)
     log("  CODESPY Analysis Engine — Phase 3: 의존성 체인")
-    log("  아키텍처: WebSquare/JSP → Controller → Service → MyBatis")
+    log("  아키텍처: WebSquare/MiPlatform/JSP → Controller → Service → MyBatis")
     log("=" * 60)
     log(f"[INFO] 소스 폴더  : {source_dir}")
     log("")
@@ -321,6 +322,8 @@ def run_phase3(args: argparse.Namespace) -> None:
     java_files = scan_files(source_dir, [".java"])
     jsp_files  = scan_files(source_dir, [".jsp"])
     xml_files  = scan_files(source_dir, [".xml"])
+    js_files   = scan_files(source_dir, [".js"])
+    sql_files  = scan_files(source_dir, [".sql"])
     log(
         f"[STEP 1/5] 완료 ({time.perf_counter()-t0:.2f}s) — "
         f".java {len(java_files):,}개 / .jsp {len(jsp_files):,}개 / .xml {len(xml_files):,}개"
@@ -331,7 +334,8 @@ def run_phase3(args: argparse.Namespace) -> None:
     log("[STEP 2/5] WebSquare XML + JSP URL 추출 중...")
     t2 = time.perf_counter()
 
-    # XML 파일을 WebSquare / MyBatis / Anyframe 으로 분류
+    # XML 파일을 MiPlatform / WebSquare / MyBatis / Anyframe 으로 분류
+    mip_xml_files: list[str] = []
     ws_xml_files: list[str] = []
     mybatis_xml_files: list[str] = []
     anyframe_xml_files: list[str] = []
@@ -339,7 +343,9 @@ def run_phase3(args: argparse.Namespace) -> None:
         try:
             from engine.utils import read_file_safe
             snippet = read_file_safe(fp)[:4096]
-            if is_websquare_file(snippet):
+            if is_miplatform_file(snippet):
+                mip_xml_files.append(fp)
+            elif is_websquare_file(snippet):
                 ws_xml_files.append(fp)
             elif is_mybatis_file(snippet):
                 mybatis_xml_files.append(fp)
@@ -461,11 +467,52 @@ def run_phase3(args: argparse.Namespace) -> None:
     )
     log("")
 
+    # ── Step 4d: MiPlatform 화면 기준 분석 (메뉴 → 화면 → 이벤트 → 서비스 → SQL) ─
+    miplatform_result = None
+    miplatform_url_refs: list = []
+    if mip_xml_files:
+        log(f"[STEP 4d] MiPlatform 화면 분석 중... (XML {len(mip_xml_files):,}개)")
+        t4d = time.perf_counter()
+        try:
+            from engine.websquare_parser import WebSquareUrlResult
+            miplatform_result = analyze_miplatform(
+                source_dir=source_dir,
+                xml_files=mip_xml_files,
+                js_files=js_files,
+                sql_files=sql_files,
+                java_files=java_files,
+                jsp_files=jsp_files,
+                controller_results=ctrl_results,
+                mybatis_index=mybatis_idx,
+            )
+            # *.do 트랜잭션은 엔드포인트 체인에도 화면 참조로 연결 (*.jsp 직접 호출은 MiPlatform 탭에서 표시)
+            for scr in (miplatform_result or {}).get('screens', []):
+                for tx in scr['transactions']:
+                    if tx['server_path'] and not tx['server_path'].lower().endswith('.jsp'):
+                        miplatform_url_refs.append(WebSquareUrlResult(
+                            file_path=scr['file_path'],
+                            url=tx['server_path'],
+                            source_type='MIPLATFORM_TRANSACTION',
+                            http_method='POST',
+                            line_no=tx['line_no'],
+                        ))
+        except Exception as e:
+            log(f"[WARN] MiPlatform 분석 실패: {e}")
+        if miplatform_result:
+            ms = miplatform_result['summary']
+            log(
+                f"[STEP 4d] 완료 ({time.perf_counter()-t4d:.2f}s) — "
+                f"화면 {ms['screens']:,}개 / 메뉴 {ms['menus']:,}개 / "
+                f"트랜잭션 {ms['transactions']:,}건 (서버 추적 {ms['traced_transactions']:,}건) / "
+                f"화면 연계 {ms['links']:,}건"
+            )
+        log("")
+
     # ── Step 5: 체인 연결 ─────────────────────────────────────────────────────
     log("[STEP 5/5] 의존성 체인 연결 중...")
     t5 = time.perf_counter()
     chain = build_chain(
-        all_url_refs,
+        all_url_refs + miplatform_url_refs,
         ctrl_results,
         jdbc_service_results,    # JDBC 인라인 SQL (MyBatis/Anyframe 미매핑 시 폴백)
         mybatis_index=mybatis_idx,
@@ -482,9 +529,13 @@ def run_phase3(args: argparse.Namespace) -> None:
         "status": "SUCCESS",
         "source_dir": source_dir,
         "elapsed_seconds": round(total_elapsed, 2),
-        "architecture": "WebSquare/JSP + Controller + Service + MyBatis XML",
+        "architecture": (
+            "MiPlatform/JSP + Controller + Service + DAO + MyBatis XML" if miplatform_result
+            else "WebSquare/JSP + Controller + Service + MyBatis XML"
+        ),
         "jsp_url_count": len(jsp_results),
         "websquare_url_count": len(ws_results),
+        "miplatform_url_count": len(miplatform_url_refs),
         "mybatis_sql_count":   len(mybatis_sqls),
         "mybatis_xml_files":   len(mybatis_xml_files),
         "anyframe_sql_count":  len(anyframe_sqls),
@@ -492,6 +543,7 @@ def run_phase3(args: argparse.Namespace) -> None:
         "controller_count":    len(ctrl_results),
         "chain": chain.to_dict(),
         "websquare_screens": ws_screens,
+        "miplatform": miplatform_result,
     }
 
     # SQLite 캐시 저장

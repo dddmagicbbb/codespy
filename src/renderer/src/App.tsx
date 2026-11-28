@@ -87,6 +87,122 @@ export interface WsScreen {
   event_flows:    WsEventFlow[]
 }
 
+// ── MiPlatform 화면 기준 분석 타입 ────────────────────────────────────────────
+
+export interface MipSql {
+  sql_id:      string
+  source_type: string                  // 'MyBatis' | 'INLINE'
+  dml_type:    string
+  tables:      string[]
+  table_ops:   Record<string, string>  // { TB_CUST: 'U', TB_ORDER: 'R' }
+  raw_sql:     string
+  source_file: string
+  line_no:     number
+  call:        string
+  found:       boolean
+  path:        string[]                // Controller.method > ServiceImpl.method > Dao.method
+}
+
+export interface MipTraceNode {
+  layer:      string                   // Controller | Service | DAO | JSP | Class
+  class_name: string
+  method:     string
+  file:       string
+  line_no:    number
+  children:   MipTraceNode[]
+  sqls:       Omit<MipSql, 'path'>[]
+}
+
+export interface MipServer {
+  kind:             'CONTROLLER' | 'JSP' | 'UNRESOLVED'
+  reason?:          string
+  entry?:           string
+  entry_file?:      string
+  url_pattern?:     string
+  server_datasets?: string[]
+  tree?:            MipTraceNode
+  sqls?:            MipSql[]
+}
+
+export interface MipDsMapping {
+  client:       string
+  server:       string
+  updated_only: boolean
+}
+
+export interface MipTrigger {
+  comp_id:   string
+  comp_type: string
+  event:     string
+  handler:   string
+  path:      string[]
+}
+
+export interface MipTransaction {
+  svc_id:        string
+  url:           string
+  full_url:      string
+  server_path:   string
+  url_resolved:  boolean
+  in_datasets:   MipDsMapping[]
+  out_datasets:  MipDsMapping[]
+  args:          string
+  callback:      string
+  is_save:       boolean
+  via:           string[]
+  fn_name:       string
+  line_no:       number
+  triggers:      MipTrigger[]
+  server:        MipServer
+  crud:          Record<string, string>
+}
+
+export interface MipLink {
+  method:        'Open' | 'Dialog'
+  target_url:    string
+  target_file:   string
+  target_screen: string
+  menu_id:       string
+  args:          string[]
+  via:           string[]
+  fn_name:       string
+  path:          string[]
+  trigger:       Omit<MipTrigger, 'path'> | null
+  line_no:       number
+}
+
+export interface MipScreen {
+  screen_id:   string
+  title:       string
+  file_path:   string
+  file_name:   string
+  screen_url:  string
+  menu_id:     string
+  menu_name:   string
+  is_popup:    boolean
+  includes:    { include: string; file: string }[]
+  datasets:    { id: string; columns: { id: string; type: string; size: string }[] }[]
+  components:  { comp_type: string; comp_id: string; label: string; bind_dataset: string; grid_headers: string[]; line_no: number }[]
+  event_bindings: { comp_id: string; comp_type: string; event: string; handler: string; line_no: number; handler_found?: boolean }[]
+  functions:   { name: string; params: string[]; line_no: number; calls: string[] }[]
+  transactions: MipTransaction[]
+  links:       MipLink[]
+  crud:        Record<string, string>
+}
+
+export interface MipResult {
+  prefixes: { id: string; type: string; url: string; dir: string; typedef_dir: string }[]
+  menus:    { menu_id: string; menu_name: string; screen_url: string; file: string; sources: string[] }[]
+  screens:  MipScreen[]
+  links:    (MipLink & { from_screen: string })[]
+  crud_matrix: {
+    tables: string[]
+    rows:   { screen_id: string; title: string; cells: Record<string, string> }[]
+  }
+  unresolved: { screen: string; type: string; value: string; reason?: string }[]
+  summary: Record<string, number>
+}
+
 export interface AnalysisResult {
   phase: number
   status: string
@@ -98,6 +214,8 @@ export interface AnalysisResult {
   mybatis_sql_count?: number
   controller_count?: number
   websquare_screens?: WsScreen[]
+  miplatform_url_count?: number
+  miplatform?: MipResult | null
   chain: {
     summary: Record<string, number>
     endpoints: Endpoint[]

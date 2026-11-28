@@ -7,6 +7,7 @@ import ImpactView from './ImpactView'
 import LineageView from './LineageView'
 import ModernizationPanel from './ModernizationPanel'
 import WebSquareView from './WebSquareView'
+import MiPlatformView from './MiPlatformView'
 import SqlPopup from './SqlPopup'
 import EndpointPopup from './EndpointPopup'
 import { exportToExcel } from '../utils/ExcelExport'
@@ -26,7 +27,7 @@ interface Props {
   onBack: () => void
 }
 
-type MainTab = 'endpoints' | 'tables' | 'unmatched' | 'flow' | 'impact' | 'lineage' | 'modernize' | 'websquare'
+type MainTab = 'endpoints' | 'tables' | 'unmatched' | 'flow' | 'impact' | 'lineage' | 'modernize' | 'websquare' | 'miplatform'
 
 // ── SQL DML 배지 색상 ─────────────────────────────────────────────────────────
 function dmlColor(sql: string): string {
@@ -605,6 +606,9 @@ export default function ResultView({ result, settings, onBack }: Props) {
             { key: 'endpoints',  label: `엔드포인트 (${endpoints.length})` },
             { key: 'tables',     label: '테이블 역추적' },
             { key: 'impact',     label: '⚡ 영향도 분석' },
+            ...(result.miplatform?.screens?.length
+              ? [{ key: 'miplatform', label: `🧩 MiPlatform (${result.miplatform.screens.length})` }]
+              : []),
             { key: 'websquare',  label: `🖥️ WebSquare (${result.websquare_screens?.length ?? 0})` },
             { key: 'lineage',    label: '📊 데이터 계보' },
             { key: 'modernize',  label: '🤖 현대화 가이드' },
@@ -743,6 +747,9 @@ export default function ResultView({ result, settings, onBack }: Props) {
 
         {/* ─ WebSquare 화면 탭 ─ */}
         {tab === 'websquare' && <WebSquareView result={result} settings={settings} />}
+
+        {/* ─ MiPlatform 화면 탭 ─ */}
+        {tab === 'miplatform' && <MiPlatformView result={result} />}
 
         {/* ─ 플로우 차트 탭 ─ */}
         {tab === 'flow' && <FlowView result={result} />}

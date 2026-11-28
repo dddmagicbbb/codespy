@@ -1,0 +1,204 @@
+<?xml version="1.0" encoding="euc-kr"?>
+<Window>
+	<Form Height="560" Id="CUS0010" Left="8" OnLoadCompleted="CUS0010_OnLoadCompleted" PidAttrib="7" Title="고객관리" Top="8" Ver="1.0" Width="800" WorkArea="true">
+		<Datasets>
+			<Dataset DataSetType="Dataset" Id="ds_search">
+				<Contents>
+					<colinfo id="CUST_NM" size="100" summ="default" type="STRING"/>
+					<colinfo id="GRADE_CD" size="20" summ="default" type="STRING"/>
+					<record>
+						<CUST_NM></CUST_NM>
+						<GRADE_CD></GRADE_CD>
+					</record>
+				</Contents>
+			</Dataset>
+			<Dataset DataSetType="Dataset" Id="ds_codeParam">
+				<Contents>
+					<colinfo id="GRP_CD" size="20" summ="default" type="STRING"/>
+					<record>
+						<GRP_CD></GRP_CD>
+					</record>
+				</Contents>
+			</Dataset>
+			<Dataset DataSetType="Dataset" Id="ds_grade">
+				<Contents>
+					<colinfo id="CODE" size="20" summ="default" type="STRING"/>
+					<colinfo id="CODE_NM" size="100" summ="default" type="STRING"/>
+				</Contents>
+			</Dataset>
+			<Dataset DataSetType="Dataset" Id="ds_list">
+				<Contents>
+					<colinfo id="CUST_ID" size="10" summ="default" type="STRING"/>
+					<colinfo id="CUST_NM" size="100" summ="default" type="STRING"/>
+					<colinfo id="GRADE_CD" size="20" summ="default" type="STRING"/>
+					<colinfo id="TEL_NO" size="20" summ="default" type="STRING"/>
+					<colinfo id="USE_YN" size="1" summ="default" type="STRING"/>
+					<colinfo id="LAST_ORDER_DT" size="8" summ="default" type="STRING"/>
+					<colinfo id="ORDER_CNT" size="10" summ="default" type="INT"/>
+				</Contents>
+			</Dataset>
+		</Datasets>
+
+		<Static Height="20" Id="st_custNm" Left="10" Text="고객명" Top="12" Width="50"/>
+		<Edit Height="21" Id="ed_custNm" Left="64" OnKeyDown="ed_custNm_OnKeyDown" Top="10" Width="150"/>
+		<Static Height="20" Id="st_grade" Left="230" Text="등급" Top="12" Width="40"/>
+		<Combo CodeColumn="CODE" DataColumn="CODE_NM" Height="21" Id="cb_grade" InnerDataset="ds_grade" Left="272" Top="10" Width="100"/>
+
+		<Button Height="21" Id="btn_search" Left="420" OnClick="btn_search_OnClick" Text="조회" Top="10" Width="60"/>
+		<Button Height="21" Id="btn_add" Left="484" OnClick="btn_add_OnClick" Text="추가" Top="10" Width="60"/>
+		<Button Height="21" Id="btn_del" Left="548" OnClick="btn_del_OnClick" Text="삭제" Top="10" Width="60"/>
+		<Button Height="21" Id="btn_save" Left="612" OnClick="btn_save_OnClick" Text="저장" Top="10" Width="60"/>
+		<Button Height="21" Id="btn_order" Left="676" OnClick="btn_order_OnClick" Text="주문내역" Top="10" Width="80"/>
+
+		<Grid AutoFit="TRUE" BindDataset="ds_list" Height="480" Id="gr_list" Left="10" OnCellDblClick="gr_list_OnCellDblClick" Top="45" Width="780">
+			<contents>
+				<format id="Default">
+					<columns>
+						<col width="80"/>
+						<col width="160"/>
+						<col width="80"/>
+						<col width="120"/>
+						<col width="60"/>
+						<col width="100"/>
+						<col width="70"/>
+					</columns>
+					<head>
+						<cell col="0" display="text" text="고객코드"/>
+						<cell col="1" display="text" text="고객명"/>
+						<cell col="2" display="text" text="등급"/>
+						<cell col="3" display="text" text="전화번호"/>
+						<cell col="4" display="text" text="사용"/>
+						<cell col="5" display="text" text="최근주문일"/>
+						<cell col="6" display="text" text="주문건수"/>
+					</head>
+					<body>
+						<cell col="0" colid="CUST_ID" display="text"/>
+						<cell col="1" colid="CUST_NM" display="text" edit="normal"/>
+						<cell col="2" colid="GRADE_CD" combocol="CODE" combodataset="ds_grade" combotext="CODE_NM" display="combo" edit="combo"/>
+						<cell col="3" colid="TEL_NO" display="text" edit="normal"/>
+						<cell col="4" colid="USE_YN" display="checkbox" edit="checkbox"/>
+						<cell col="5" colid="LAST_ORDER_DT" display="date" Mask="yyyy-MM-dd"/>
+						<cell col="6" colid="ORDER_CNT" display="number"/>
+					</body>
+				</format>
+			</contents>
+		</Grid>
+	</Form>
+	<Script><![CDATA[
+#include "LIB::comLib.js";
+
+/*******************************************************************
+ * 화면ID : CUS0010  고객관리  (메뉴ID : M0101)
+ * 연계   : [주문내역] 버튼 / 그리드 더블클릭 -> ORD0010(주문관리, M0201)
+ *******************************************************************/
+
+function CUS0010_OnLoadCompleted(obj)
+{
+	fn_SelectCode();
+	fn_Search();
+}
+
+/* 공통코드(고객등급) 조회 : JSP 직접 호출 방식 */
+function fn_SelectCode()
+{
+	ds_codeParam.SetColumn(0, "GRP_CD", "CUST_GRADE");
+	gfn_Transaction("selectCode", "jsp/com/selectCodeList.jsp",
+	                "ds_codeParam=ds_codeParam", "ds_grade=ds_code", "", "fn_Callback");
+}
+
+function ed_custNm_OnKeyDown(obj, nChar, bShift, bCtrl, bAlt, nLLParam, nHLParam)
+{
+	if (nChar == 13) fn_Search();
+}
+
+function btn_search_OnClick(obj)
+{
+	fn_Search();
+}
+
+/* [R] 고객 목록 조회 */
+function fn_Search()
+{
+	ds_search.SetColumn(0, "CUST_NM",  ed_custNm.Text);
+	ds_search.SetColumn(0, "GRADE_CD", cb_grade.Value);
+
+	gfn_Transaction("selectCustList", "cus/selectCustList.do",
+	                "ds_search=ds_search", "ds_list=ds_list", "", "fn_Callback");
+}
+
+/* [C] 행 추가 */
+function btn_add_OnClick(obj)
+{
+	var nRow = ds_list.AddRow();
+	ds_list.SetColumn(nRow, "GRADE_CD", "C");
+	ds_list.SetColumn(nRow, "USE_YN",   "Y");
+}
+
+/* [D] 행 삭제 (저장 시 반영) */
+function btn_del_OnClick(obj)
+{
+	if (ds_list.row < 0) return;
+	ds_list.DeleteRow(ds_list.row);
+}
+
+/* [C/U/D] 저장 */
+function btn_save_OnClick(obj)
+{
+	if (!ds_list.GetUpdate()) {
+		Alert("변경된 데이터가 없습니다.");
+		return;
+	}
+	if (!gfn_CheckRequired(ds_list, "CUST_NM", "고객명")) return;
+	if (!Confirm("저장하시겠습니까?")) return;
+
+	gfn_Transaction("saveCustList", "cus/saveCustList.do",
+	                "ds_list=ds_list:U", "", "", "fn_Callback");
+}
+
+/* [연계] 주문관리 화면 열기 */
+function btn_order_OnClick(obj)
+{
+	fn_OpenOrder(ds_list.row);
+}
+
+function gr_list_OnCellDblClick(obj, nRow, nCell, nX, nY, nPivotIndex)
+{
+	fn_OpenOrder(nRow);
+}
+
+function fn_OpenOrder(nRow)
+{
+	if (nRow < 0) return;
+	if (ds_list.GetRowType(nRow) == "insert") {
+		Alert("저장 후 주문내역을 조회할 수 있습니다.");
+		return;
+	}
+	var custId = ds_list.GetColumn(nRow, "CUST_ID");
+	var custNm = ds_list.GetColumn(nRow, "CUST_NM");
+
+	gfn_OpenMenu("M0201", "pCustId=" + quote(custId) + " pCustNm=" + quote(custNm));
+}
+
+function fn_Callback(svcId, errCode, errMsg)
+{
+	if (errCode != 0) {
+		Alert(errMsg);
+		return;
+	}
+
+	if (svcId == "selectCode") {
+		ds_grade.InsertRow(0);
+		ds_grade.SetColumn(0, "CODE", "");
+		ds_grade.SetColumn(0, "CODE_NM", "전체");
+		cb_grade.Index = 0;
+	}
+	else if (svcId == "selectCustList") {
+		// 조회 완료
+	}
+	else if (svcId == "saveCustList") {
+		Alert("저장되었습니다.");
+		fn_Search();
+	}
+}
+]]></Script>
+</Window>

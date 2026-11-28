@@ -21,3 +21,4 @@ release/
 *.tsbuildinfo
 .codespy/
 .claude/settings.local.json
+.playwright-mcp/

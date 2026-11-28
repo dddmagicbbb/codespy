@@ -1,0 +1,237 @@
+<?xml version="1.0" encoding="euc-kr"?>
+<Window>
+	<Form Height="600" Id="ORD0010" Left="8" OnLoadCompleted="ORD0010_OnLoadCompleted" PidAttrib="7" Title="주문관리" Top="8" Ver="1.0" Width="800" WorkArea="true">
+		<Datasets>
+			<Dataset DataSetType="Dataset" Id="ds_search">
+				<Contents>
+					<colinfo id="CUST_ID" size="10" summ="default" type="STRING"/>
+					<colinfo id="FROM_DT" size="8" summ="default" type="STRING"/>
+					<colinfo id="TO_DT" size="8" summ="default" type="STRING"/>
+					<colinfo id="STATUS_CD" size="20" summ="default" type="STRING"/>
+					<record>
+						<CUST_ID></CUST_ID>
+						<FROM_DT></FROM_DT>
+						<TO_DT></TO_DT>
+						<STATUS_CD></STATUS_CD>
+					</record>
+				</Contents>
+			</Dataset>
+			<Dataset DataSetType="Dataset" Id="ds_codeParam">
+				<Contents>
+					<colinfo id="GRP_CD" size="20" summ="default" type="STRING"/>
+					<record>
+						<GRP_CD></GRP_CD>
+					</record>
+				</Contents>
+			</Dataset>
+			<Dataset DataSetType="Dataset" Id="ds_status">
+				<Contents>
+					<colinfo id="CODE" size="20" summ="default" type="STRING"/>
+					<colinfo id="CODE_NM" size="100" summ="default" type="STRING"/>
+				</Contents>
+			</Dataset>
+			<Dataset DataSetType="Dataset" Id="ds_list" OnColumnChanged="ds_list_OnColumnChanged">
+				<Contents>
+					<colinfo id="ORDER_NO" size="10" summ="default" type="INT"/>
+					<colinfo id="CUST_ID" size="10" summ="default" type="STRING"/>
+					<colinfo id="CUST_NM" size="100" summ="default" type="STRING"/>
+					<colinfo id="ORDER_DT" size="8" summ="default" type="STRING"/>
+					<colinfo id="ITEM_NM" size="200" summ="default" type="STRING"/>
+					<colinfo id="QTY" size="10" summ="default" type="INT"/>
+					<colinfo id="UNIT_PRICE" size="15" summ="default" type="BIGDECIMAL"/>
+					<colinfo id="ORDER_AMT" size="15" summ="default" type="BIGDECIMAL"/>
+					<colinfo id="STATUS_CD" size="20" summ="default" type="STRING"/>
+					<colinfo id="REMARK" size="500" summ="default" type="STRING"/>
+				</Contents>
+			</Dataset>
+		</Datasets>
+
+		<!-- 조회조건 -->
+		<Static Height="20" Id="st_cust" Left="10" Text="고객" Top="12" Width="40"/>
+		<Edit Height="21" Id="ed_custId" Left="52" ReadOnly="TRUE" Top="10" Width="70"/>
+		<Edit Height="21" Id="ed_custNm" Left="124" Top="10" Width="110"/>
+		<Button Height="21" Id="btn_custPop" Left="236" OnClick="btn_custPop_OnClick" Text="..." Top="10" Width="24"/>
+		<Static Height="20" Id="st_dt" Left="270" Text="주문일" Top="12" Width="45"/>
+		<Calendar Dateformat="yyyy-MM-dd" Height="21" Id="cal_from" Left="316" Top="10" Width="95"/>
+		<Calendar Dateformat="yyyy-MM-dd" Height="21" Id="cal_to" Left="414" Top="10" Width="95"/>
+		<Combo CodeColumn="CODE" DataColumn="CODE_NM" Height="21" Id="cb_status" InnerDataset="ds_status" Left="514" Top="10" Width="70"/>
+
+		<Button Height="21" Id="btn_search" Left="592" OnClick="btn_search_OnClick" Text="조회" Top="10" Width="48"/>
+		<Button Height="21" Id="btn_add" Left="642" OnClick="btn_add_OnClick" Text="추가" Top="10" Width="48"/>
+		<Button Height="21" Id="btn_del" Left="692" OnClick="btn_del_OnClick" Text="삭제" Top="10" Width="48"/>
+		<Button Height="21" Id="btn_save" Left="742" OnClick="btn_save_OnClick" Text="저장" Top="10" Width="48"/>
+
+		<!-- 목록 -->
+		<Grid BindDataset="ds_list" Height="380" Id="gr_list" Left="10" Top="45" Width="780">
+			<contents>
+				<format id="Default">
+					<columns>
+						<col width="70"/>
+						<col width="120"/>
+						<col width="90"/>
+						<col width="160"/>
+						<col width="60"/>
+						<col width="90"/>
+						<col width="100"/>
+						<col width="70"/>
+					</columns>
+					<head>
+						<cell col="0" display="text" text="주문번호"/>
+						<cell col="1" display="text" text="고객명"/>
+						<cell col="2" display="text" text="주문일"/>
+						<cell col="3" display="text" text="품목"/>
+						<cell col="4" display="text" text="수량"/>
+						<cell col="5" display="text" text="단가"/>
+						<cell col="6" display="text" text="금액"/>
+						<cell col="7" display="text" text="상태"/>
+					</head>
+					<body>
+						<cell col="0" colid="ORDER_NO" display="number"/>
+						<cell col="1" colid="CUST_NM" display="text"/>
+						<cell col="2" colid="ORDER_DT" display="date" edit="date" Mask="yyyy-MM-dd"/>
+						<cell col="3" colid="ITEM_NM" display="text" edit="normal"/>
+						<cell col="4" colid="QTY" display="number" edit="number"/>
+						<cell col="5" colid="UNIT_PRICE" display="number" edit="number"/>
+						<cell col="6" colid="ORDER_AMT" display="number"/>
+						<cell col="7" colid="STATUS_CD" combocol="CODE" combodataset="ds_status" combotext="CODE_NM" display="combo" edit="combo"/>
+					</body>
+				</format>
+			</contents>
+		</Grid>
+
+		<!-- 상세 (ds_list 현재행 바인딩) -->
+		<Static Height="20" Id="st_remark" Left="10" Text="비고" Top="440" Width="40"/>
+		<TextArea BindDataset="ds_list" Column="REMARK" Height="120" Id="ta_remark" Left="52" Top="438" Width="738"/>
+	</Form>
+	<Script><![CDATA[
+#include "LIB::comLib.js";
+
+/*******************************************************************
+ * 화면ID : ORD0010  주문관리  (메뉴ID : M0201)
+ * 연계   : CUS0010 에서 pCustId, pCustNm 을 받아 자동 조회
+ *          [...] 버튼 -> CUSP010(고객선택 팝업) Dialog
+ * 서버   : 주문 저장 시 TB_CUST.LAST_ORDER_DT 도 함께 갱신됨
+ *******************************************************************/
+
+function ORD0010_OnLoadCompleted(obj)
+{
+	cal_from.Value = AddDate(Today(), -30);
+	cal_to.Value   = Today();
+
+	fn_SelectCode();
+
+	/* 고객관리 화면에서 넘어온 경우 */
+	if (IsExistVar("pCustId")) {
+		ed_custId.Text = pCustId;
+		ed_custNm.Text = pCustNm;
+		cal_from.Value = "";
+		fn_Search();
+	}
+}
+
+function fn_SelectCode()
+{
+	ds_codeParam.SetColumn(0, "GRP_CD", "ORDER_STATUS");
+	gfn_Transaction("selectCode", "jsp/com/selectCodeList.jsp",
+	                "ds_codeParam=ds_codeParam", "ds_status=ds_code", "", "fn_Callback");
+}
+
+/* [연계] 고객선택 팝업 */
+function btn_custPop_OnClick(obj)
+{
+	var ret = Dialog("CUS::CUSP010.xml", "pCustNm=" + quote(ed_custNm.Text));
+	if (length(ret) == 0) return;
+
+	var arr = Split(ret, "|");
+	ed_custId.Text = arr[0];
+	ed_custNm.Text = arr[1];
+}
+
+function btn_search_OnClick(obj)
+{
+	fn_Search();
+}
+
+/* [R] 주문 목록 조회 */
+function fn_Search()
+{
+	ds_search.SetColumn(0, "CUST_ID",   ed_custId.Text);
+	ds_search.SetColumn(0, "FROM_DT",   cal_from.Value);
+	ds_search.SetColumn(0, "TO_DT",     cal_to.Value);
+	ds_search.SetColumn(0, "STATUS_CD", cb_status.Value);
+
+	gfn_Transaction("selectOrderList", "ord/selectOrderList.do",
+	                "ds_search=ds_search", "ds_list=ds_list", "", "fn_Callback");
+}
+
+/* [C] 행 추가 : 조회조건의 고객으로 추가 */
+function btn_add_OnClick(obj)
+{
+	if (length(ed_custId.Text) == 0) {
+		Alert("고객을 먼저 선택하세요.");
+		return;
+	}
+	var nRow = ds_list.AddRow();
+	ds_list.SetColumn(nRow, "CUST_ID",   ed_custId.Text);
+	ds_list.SetColumn(nRow, "CUST_NM",   ed_custNm.Text);
+	ds_list.SetColumn(nRow, "ORDER_DT",  Today());
+	ds_list.SetColumn(nRow, "QTY",       1);
+	ds_list.SetColumn(nRow, "UNIT_PRICE",0);
+	ds_list.SetColumn(nRow, "STATUS_CD", "10");
+}
+
+/* [D] 행 삭제 : 접수(10) 상태만 */
+function btn_del_OnClick(obj)
+{
+	if (ds_list.row < 0) return;
+	if (ds_list.GetColumn(ds_list.row, "STATUS_CD") != "10") {
+		Alert("접수 상태의 주문만 삭제할 수 있습니다.");
+		return;
+	}
+	ds_list.DeleteRow(ds_list.row);
+}
+
+/* 금액 자동 계산 */
+function ds_list_OnColumnChanged(obj, nRow, strColumnID, varOldValue, varNewValue, nPivotIndex)
+{
+	if (strColumnID == "QTY" || strColumnID == "UNIT_PRICE") {
+		var amt = toNumber(obj.GetColumn(nRow, "QTY")) * toNumber(obj.GetColumn(nRow, "UNIT_PRICE"));
+		obj.SetColumn(nRow, "ORDER_AMT", amt);
+	}
+}
+
+/* [C/U/D] 저장 */
+function btn_save_OnClick(obj)
+{
+	if (!ds_list.GetUpdate()) {
+		Alert("변경된 데이터가 없습니다.");
+		return;
+	}
+	if (!gfn_CheckRequired(ds_list, "ITEM_NM",  "품목"))   return;
+	if (!gfn_CheckRequired(ds_list, "ORDER_DT", "주문일")) return;
+	if (!Confirm("저장하시겠습니까?")) return;
+
+	gfn_Transaction("saveOrderList", "ord/saveOrderList.do",
+	                "ds_list=ds_list:U", "", "", "fn_Callback");
+}
+
+function fn_Callback(svcId, errCode, errMsg)
+{
+	if (errCode != 0) {
+		Alert(errMsg);
+		return;
+	}
+
+	if (svcId == "selectCode") {
+		ds_status.InsertRow(0);
+		ds_status.SetColumn(0, "CODE", "");
+		ds_status.SetColumn(0, "CODE_NM", "전체");
+		cb_status.Index = 0;
+	}
+	else if (svcId == "saveOrderList") {
+		Alert("저장되었습니다.");
+		fn_Search();
+	}
+}
+]]></Script>
+</Window>

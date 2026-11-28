@@ -1,0 +1,65 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN" "http://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="cust">
+
+    <!-- 고객 목록 (CUS0010, CUSP010) -->
+    <select id="selectCustList" parameterType="map" resultType="map">
+        SELECT C.CUST_ID
+             , C.CUST_NM
+             , C.GRADE_CD
+             , C.TEL_NO
+             , C.USE_YN
+             , C.LAST_ORDER_DT
+             , (SELECT COUNT(*) FROM TB_ORDER O WHERE O.CUST_ID = C.CUST_ID) AS ORDER_CNT
+          FROM TB_CUST C
+         WHERE 1 = 1
+        <if test="CUST_NM != null and CUST_NM != ''">
+           AND C.CUST_NM LIKE '%' || #{CUST_NM} || '%'
+        </if>
+        <if test="GRADE_CD != null and GRADE_CD != ''">
+           AND C.GRADE_CD = #{GRADE_CD}
+        </if>
+        <if test="USE_YN != null and USE_YN != ''">
+           AND C.USE_YN = #{USE_YN}
+        </if>
+         ORDER BY C.CUST_ID
+    </select>
+
+    <insert id="insertCust" parameterType="map">
+        <selectKey keyProperty="CUST_ID" resultType="string" order="BEFORE">
+            SELECT 'C' || LPAD(SEQ_CUST.NEXTVAL, 5, '0') FROM DUAL
+        </selectKey>
+        INSERT INTO TB_CUST (
+               CUST_ID, CUST_NM, GRADE_CD, TEL_NO, USE_YN, REG_ID, REG_DT
+        ) VALUES (
+               #{CUST_ID}, #{CUST_NM}, #{GRADE_CD,jdbcType=VARCHAR}, #{TEL_NO,jdbcType=VARCHAR},
+               NVL(#{USE_YN,jdbcType=CHAR}, 'Y'), #{userId}, SYSDATE
+        )
+    </insert>
+
+    <update id="updateCust" parameterType="map">
+        UPDATE TB_CUST
+           SET CUST_NM  = #{CUST_NM}
+             , GRADE_CD = #{GRADE_CD,jdbcType=VARCHAR}
+             , TEL_NO   = #{TEL_NO,jdbcType=VARCHAR}
+             , USE_YN   = #{USE_YN,jdbcType=CHAR}
+             , UPD_ID   = #{userId}
+             , UPD_DT   = SYSDATE
+         WHERE CUST_ID  = #{CUST_ID}
+    </update>
+
+    <delete id="deleteCust" parameterType="map">
+        DELETE FROM TB_CUST
+         WHERE CUST_ID = #{CUST_ID}
+    </delete>
+
+    <!-- 주문관리(ORD0010) 저장 시 호출 -->
+    <update id="updateLastOrderDt" parameterType="map">
+        UPDATE TB_CUST C
+           SET C.LAST_ORDER_DT = (SELECT MAX(O.ORDER_DT) FROM TB_ORDER O WHERE O.CUST_ID = C.CUST_ID)
+             , C.UPD_ID        = #{userId}
+             , C.UPD_DT        = SYSDATE
+         WHERE C.CUST_ID = #{CUST_ID}
+    </update>
+
+</mapper>

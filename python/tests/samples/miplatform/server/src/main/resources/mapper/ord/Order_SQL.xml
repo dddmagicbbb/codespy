@@ -1,0 +1,79 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN" "http://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="order">
+
+    <!-- 주문 목록 (ORD0010) -->
+    <select id="selectOrderList" parameterType="map" resultType="map">
+        SELECT O.ORDER_NO
+             , O.CUST_ID
+             , C.CUST_NM
+             , O.ORDER_DT
+             , O.ITEM_NM
+             , O.QTY
+             , O.UNIT_PRICE
+             , O.ORDER_AMT
+             , O.STATUS_CD
+             , O.REMARK
+          FROM TB_ORDER O
+          JOIN TB_CUST  C ON C.CUST_ID = O.CUST_ID
+         WHERE 1 = 1
+        <if test="CUST_ID != null and CUST_ID != ''">
+           AND O.CUST_ID = #{CUST_ID}
+        </if>
+        <if test="FROM_DT != null and FROM_DT != ''">
+           AND O.ORDER_DT &gt;= #{FROM_DT}
+        </if>
+        <if test="TO_DT != null and TO_DT != ''">
+           AND O.ORDER_DT &lt;= #{TO_DT}
+        </if>
+        <if test="STATUS_CD != null and STATUS_CD != ''">
+           AND O.STATUS_CD = #{STATUS_CD}
+        </if>
+         ORDER BY O.ORDER_DT DESC, O.ORDER_NO DESC
+    </select>
+
+    <select id="selectOrderStatus" parameterType="map" resultType="string">
+        SELECT STATUS_CD FROM TB_ORDER WHERE ORDER_NO = #{ORDER_NO}
+    </select>
+
+    <!-- 고객관리(CUS0010) 삭제 시 호출 -->
+    <select id="selectOrderCountByCust" parameterType="map" resultType="int">
+        SELECT COUNT(*) FROM TB_ORDER WHERE CUST_ID = #{CUST_ID}
+    </select>
+
+    <insert id="insertOrder" parameterType="map">
+        <selectKey keyProperty="ORDER_NO" resultType="long" order="BEFORE">
+            SELECT SEQ_ORDER.NEXTVAL FROM DUAL
+        </selectKey>
+        INSERT INTO TB_ORDER (
+               ORDER_NO, CUST_ID, ORDER_DT, ITEM_NM, QTY, UNIT_PRICE, ORDER_AMT,
+               STATUS_CD, REMARK, REG_ID, REG_DT
+        ) VALUES (
+               #{ORDER_NO}, #{CUST_ID}, #{ORDER_DT}, #{ITEM_NM},
+               TO_NUMBER(NVL(#{QTY,jdbcType=VARCHAR}, '0')),
+               TO_NUMBER(NVL(#{UNIT_PRICE,jdbcType=VARCHAR}, '0')),
+               TO_NUMBER(NVL(#{QTY,jdbcType=VARCHAR}, '0')) * TO_NUMBER(NVL(#{UNIT_PRICE,jdbcType=VARCHAR}, '0')),
+               NVL(#{STATUS_CD,jdbcType=VARCHAR}, '10'), #{REMARK,jdbcType=VARCHAR}, #{userId}, SYSDATE
+        )
+    </insert>
+
+    <update id="updateOrder" parameterType="map">
+        UPDATE TB_ORDER
+           SET ORDER_DT   = #{ORDER_DT}
+             , ITEM_NM    = #{ITEM_NM}
+             , QTY        = TO_NUMBER(NVL(#{QTY,jdbcType=VARCHAR}, '0'))
+             , UNIT_PRICE = TO_NUMBER(NVL(#{UNIT_PRICE,jdbcType=VARCHAR}, '0'))
+             , ORDER_AMT  = TO_NUMBER(NVL(#{QTY,jdbcType=VARCHAR}, '0')) * TO_NUMBER(NVL(#{UNIT_PRICE,jdbcType=VARCHAR}, '0'))
+             , STATUS_CD  = #{STATUS_CD}
+             , REMARK     = #{REMARK,jdbcType=VARCHAR}
+             , UPD_ID     = #{userId}
+             , UPD_DT     = SYSDATE
+         WHERE ORDER_NO   = #{ORDER_NO}
+    </update>
+
+    <delete id="deleteOrder" parameterType="map">
+        DELETE FROM TB_ORDER
+         WHERE ORDER_NO = #{ORDER_NO}
+    </delete>
+
+</mapper>

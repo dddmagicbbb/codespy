@@ -277,6 +277,54 @@ export function exportToExcel(result: AnalysisResult): void {
     if (dlRows.length > 1) addSheet(wb, 'WebSquare 컬럼 정의', dlRows)
   }
 
+  // ── 시트 7: MiPlatform 화면 기준 추적 ─────────────────────────────────────
+  const mip = result.miplatform
+  if (mip && mip.screens.length > 0) {
+    const trHeader = ['화면 ID', '화면명', '메뉴 ID', '이벤트 → 함수', 'svcId', 'URL', '구분', '서버 진입점', 'SQL ID', '호출 경로', '테이블(CRUD)']
+    const trRows: string[][] = [trHeader]
+    for (const sc of mip.screens) {
+      for (const tx of sc.transactions) {
+        const trig = tx.triggers.length > 0
+          ? tx.triggers.map(t => `${t.comp_id}.${t.event} → ${t.path.join(' → ')}`).join('\n')
+          : `${tx.fn_name} (이벤트 없음)`
+        const sqls = tx.server.sqls ?? []
+        const base = [sc.screen_id, sc.title, sc.menu_id, trig, tx.svc_id, tx.url, tx.is_save ? '저장' : '조회',
+          tx.server.kind === 'UNRESOLVED' ? `(추적 실패: ${tx.server.reason ?? ''})` : (tx.server.entry ?? '')]
+        if (sqls.length === 0) {
+          trRows.push([...base, '', '', ''])
+          continue
+        }
+        for (const q of sqls) {
+          trRows.push([...base, q.sql_id, q.path.join(' > '),
+            Object.entries(q.table_ops).map(([t, o]) => `${t}(${o})`).join(', ')])
+        }
+      }
+    }
+    addSheet(wb, 'MiP 화면 추적', trRows)
+
+    const mx = mip.crud_matrix
+    const mxRows: string[][] = [['화면 ID', '화면명', ...mx.tables]]
+    for (const r of mx.rows) mxRows.push([r.screen_id, r.title, ...mx.tables.map(t => r.cells[t] ?? '')])
+    addSheet(wb, 'MiP CRUD 매트릭스', mxRows)
+
+    const lkRows: string[][] = [['From', '이벤트 → 함수', '방식', '메뉴 ID', 'To', '전달 변수']]
+    for (const l of mip.links) {
+      lkRows.push([
+        l.from_screen,
+        `${l.trigger ? `${l.trigger.comp_id}.${l.trigger.event} → ` : ''}${l.path.join(' → ')}`,
+        `${l.via.length > 0 ? `${l.via.join(' → ')} → ` : ''}${l.method}`,
+        l.menu_id,
+        l.target_screen || l.target_url,
+        l.args.join(', '),
+      ])
+    }
+    addSheet(wb, 'MiP 화면 연계', lkRows)
+
+    const mnRows: string[][] = [['메뉴 ID', '메뉴명', '화면 URL', '실제 파일']]
+    for (const m of mip.menus) mnRows.push([m.menu_id, m.menu_name, m.screen_url, m.file])
+    addSheet(wb, 'MiP 메뉴', mnRows)
+  }
+
   // ── 다운로드 ──────────────────────────────────────────────────────────────
   XLSX.writeFile(wb, `${getExcelFilename(result.source_dir)}.xlsx`)
 }

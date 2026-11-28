@@ -1,0 +1,114 @@
+<?xml version="1.0" encoding="euc-kr"?>
+<Window>
+	<Form Height="400" Id="CUSP010" Left="8" OnLoadCompleted="CUSP010_OnLoadCompleted" PidAttrib="7" Title="고객선택 팝업" Top="8" Ver="1.0" Width="420">
+		<Datasets>
+			<Dataset DataSetType="Dataset" Id="ds_search">
+				<Contents>
+					<colinfo id="CUST_NM" size="100" summ="default" type="STRING"/>
+					<colinfo id="GRADE_CD" size="20" summ="default" type="STRING"/>
+					<colinfo id="USE_YN" size="1" summ="default" type="STRING"/>
+					<record>
+						<CUST_NM></CUST_NM>
+						<GRADE_CD></GRADE_CD>
+						<USE_YN>Y</USE_YN>
+					</record>
+				</Contents>
+			</Dataset>
+			<Dataset DataSetType="Dataset" Id="ds_list">
+				<Contents>
+					<colinfo id="CUST_ID" size="10" summ="default" type="STRING"/>
+					<colinfo id="CUST_NM" size="100" summ="default" type="STRING"/>
+					<colinfo id="TEL_NO" size="20" summ="default" type="STRING"/>
+				</Contents>
+			</Dataset>
+		</Datasets>
+
+		<Edit Height="21" Id="ed_custNm" Left="10" OnKeyDown="ed_custNm_OnKeyDown" Top="10" Width="200"/>
+		<Button Height="21" Id="btn_search" Left="216" OnClick="btn_search_OnClick" Text="조회" Top="10" Width="60"/>
+		<Button Height="21" Id="btn_ok" Left="280" OnClick="btn_ok_OnClick" Text="선택" Top="10" Width="60"/>
+		<Button Height="21" Id="btn_close" Left="344" OnClick="btn_close_OnClick" Text="닫기" Top="10" Width="60"/>
+
+		<Grid BindDataset="ds_list" Height="340" Id="gr_list" Left="10" OnCellDblClick="gr_list_OnCellDblClick" Top="45" Width="400">
+			<contents>
+				<format id="Default">
+					<columns>
+						<col width="80"/>
+						<col width="180"/>
+						<col width="120"/>
+					</columns>
+					<head>
+						<cell col="0" display="text" text="고객코드"/>
+						<cell col="1" display="text" text="고객명"/>
+						<cell col="2" display="text" text="전화번호"/>
+					</head>
+					<body>
+						<cell col="0" colid="CUST_ID" display="text"/>
+						<cell col="1" colid="CUST_NM" display="text"/>
+						<cell col="2" colid="TEL_NO" display="text"/>
+					</body>
+				</format>
+			</contents>
+		</Grid>
+	</Form>
+	<Script><![CDATA[
+#include "LIB::comLib.js";
+
+/*******************************************************************
+ * 화면ID : CUSP010  고객선택 팝업  (메뉴 없음, ORD0010 에서 Dialog 로 호출)
+ * 입력   : pCustNm
+ * 반환   : "고객코드|고객명"
+ * ※ 서비스는 CUS0010 과 동일한 cus/selectCustList.do 를 재사용
+ *******************************************************************/
+
+function CUSP010_OnLoadCompleted(obj)
+{
+	if (IsExistVar("pCustNm")) {
+		ed_custNm.Text = pCustNm;
+	}
+	fn_Search();
+}
+
+function ed_custNm_OnKeyDown(obj, nChar, bShift, bCtrl, bAlt, nLLParam, nHLParam)
+{
+	if (nChar == 13) fn_Search();
+}
+
+function btn_search_OnClick(obj)
+{
+	fn_Search();
+}
+
+function fn_Search()
+{
+	ds_search.SetColumn(0, "CUST_NM", ed_custNm.Text);
+	gfn_Transaction("selectCustList", "cus/selectCustList.do",
+	                "ds_search=ds_search", "ds_list=ds_list", "", "fn_Callback");
+}
+
+function gr_list_OnCellDblClick(obj, nRow, nCell, nX, nY, nPivotIndex)
+{
+	fn_Return(nRow);
+}
+
+function btn_ok_OnClick(obj)
+{
+	fn_Return(ds_list.row);
+}
+
+function fn_Return(nRow)
+{
+	if (nRow < 0) return;
+	Close(ds_list.GetColumn(nRow, "CUST_ID") + "|" + ds_list.GetColumn(nRow, "CUST_NM"));
+}
+
+function btn_close_OnClick(obj)
+{
+	Close("");
+}
+
+function fn_Callback(svcId, errCode, errMsg)
+{
+	if (errCode != 0) Alert(errMsg);
+}
+]]></Script>
+</Window>
